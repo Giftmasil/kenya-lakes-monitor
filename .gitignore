@@ -28,6 +28,7 @@ data/raw/*
 !data/raw/.gitkeep
 data/chips/*
 !data/chips/.gitkeep
+!data/chips/manifest.csv
 *.tif
 *.tiff
 *.nc

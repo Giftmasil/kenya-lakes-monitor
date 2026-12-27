@@ -2,7 +2,7 @@
 
 Tracking how Kenya's lakes have shrunk and grown since 1984, using satellite imagery and a water-segmentation model (U-Net).
 
-> **Status:** Week 1. Repo, lake outlines, Colab, Drive and Earth Engine are set up; baseline lake areas and training data next.
+> **Status:** all pipeline code is in `src/` with one Colab notebook per member in `notebooks/`. Final project due **3 January 2027**. See [`docs/final-week-tasks.md`](docs/final-week-tasks.md) for who runs what.
 
 **Start here:** open the starter notebook in Colab, run it top to bottom, and see the lakes and satellite images for yourself:
 
@@ -34,7 +34,7 @@ kenya-lakes-monitor/
 │   ├── lakes/        # lake outlines (lakes.geojson), committed
 │   ├── processed/    # small cleaned tables (CSV), committed
 │   ├── raw/          # big downloaded files: NOT in git (see "Shared Google Drive")
-│   └── chips/        # model training tiles: NOT in git (see "Shared Google Drive")
+│   └── chips/        # model training tiles: NOT in git, except manifest.csv
 ├── src/
 │   ├── make_lakes.py # builds data/lakes/lakes.geojson
 │   ├── baseline/     # yearly lake areas from WOfS / JRC
@@ -42,7 +42,12 @@ kenya-lakes-monitor/
 │   ├── model/        # U-Net training, evaluation, inference
 │   └── analysis/     # validation, ranking, charts
 ├── notebooks/        # exploration only; final code lives in src/
-│   └── 01_explore_lakes.ipynb   # starter notebook: lakes, Earth Engine, first images
+│   ├── 01_explore_lakes.ipynb   # starter notebook: lakes, Earth Engine, first images
+│   ├── 02_wofs_areas.ipynb      # Aneselmus: baseline areas, JRC check, charts
+│   ├── 03_training_data.ipynb   # Melissa: Sentinel-2 exports and chips
+│   ├── 04_hand_correct.ipynb    # Melissa + Juliet: 40 hand-corrected test chips
+│   ├── 05_train_model.ipynb     # Violet: train, test and map with the U-Net (GPU)
+│   └── 06_results.ipynb         # Juliet: validation, ranking, figures, web map
 ├── app/              # web map / dashboard
 ├── outputs/          # figures, results (small files only)
 ├── report/           # written report and slides
@@ -190,12 +195,13 @@ The project lead shares one folder, `kenya-lakes`, with the whole team as **Edit
 kenya-lakes/
 ├── raw/
 │   ├── wofs/{lake_id}/         # WOfS water maps cropped per lake (Aneselmus)
-│   └── s2/{lake_id}/           # Sentinel-2 composites from Earth Engine (Melissa)
+│   ├── s2/{lake_id}/           # Sentinel-2 composites from Earth Engine (Melissa)
+│   └── dahiti/                 # DAHITI water-level files, {lake_id}.csv (Juliet)
 ├── chips/
-│   ├── train/  val/  test/     # 256×256 training tiles + manifest.csv (Melissa)
-│   └── test_hand/              # 40 hand-corrected test tiles (Melissa + Juliet)
+│   ├── train/  val/  test/     # one .npz of 256×256 chips per lake-year + manifest.csv (Melissa)
+│   └── test_hand/              # test_hand.npz: 40 hand-corrected test chips (Melissa + Juliet)
 ├── models/                     # U-Net checkpoints and best weights (Violet)
-├── predictions/                # full-lake water maps for 2016 and 2025 (Violet)
+├── predictions/                # full-lake water maps for 2019 and 2025 (Violet)
 └── exports/                    # temporary landing spot for Earth Engine exports
 ```
 
@@ -243,14 +249,24 @@ Push at least once a week, even if the work is unfinished. New members: start wi
 
 _Filled in as each stage is built._
 
-| Stage | Command | Owner | Status |
+| Stage | Command (from the repo root) | Notebook | Owner |
 |---|---|---|---|
-| Lake outlines | `python -m src.make_lakes --hydrolakes <path to HydroLAKES_polys_v10.shp>` | Gift | ✅ Done (output already committed; only rerun if the lake list changes) |
-| Explore lakes & imagery | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Giftmasil/kenya-lakes-monitor/blob/main/notebooks/01_explore_lakes.ipynb) (`notebooks/01_explore_lakes.ipynb`) | Gift | ✅ Done |
-| Baseline lake areas | `python -m src.baseline.wofs_areas` | Aneselmus | Not started |
-| Training dataset | `python -m src.dataset.build` | Melissa | Not started |
-| Model training | `python -m src.model.train` | Violet | Not started |
-| Validation & ranking | `python -m src.analysis.rank` | Juliet | Not started |
+| Lake outlines | `python -m src.make_lakes --hydrolakes <HydroLAKES_polys_v10.shp>` | — | Gift (done) |
+| Baseline areas (WOfS) | `python -m src.baseline.wofs_areas` | `02_wofs_areas` | Aneselmus |
+| JRC cross-check | `python -m src.baseline.jrc_areas` | `02_wofs_areas` | Aneselmus |
+| Baseline charts | `python -m src.baseline.plot_areas` | `02_wofs_areas` | Aneselmus |
+| Sentinel-2 exports | `python -m src.dataset.export_s2` (then `--status`) | `03_training_data` | Melissa |
+| Chips + manifest | `python -m src.dataset.make_chips --data-dir <Drive folder>` | `03_training_data` | Melissa |
+| Hand-corrected test set | in the notebook (`src/dataset/hand_label.py`) | `04_hand_correct` | Melissa + Juliet |
+| Train U-Net | `python -m src.model.train --chips-dir /content/chips --out-dir <Drive>/models` | `05_train_model` | Violet |
+| Test vs baselines | `python -m src.model.evaluate --chips-dir /content/chips --model <Drive>/models/best.pth` | `05_train_model` | Violet |
+| Map 2019 and 2025 | `python -m src.model.predict --data-dir <Drive folder> --model <Drive>/models/best.pth` | `05_train_model` | Violet |
+| Trends + ranking | `python -m src.analysis.rank --dahiti-dir <Drive>/raw/dahiti` | `06_results` | Juliet |
+| Figures | `python -m src.analysis.figures --dahiti-dir <Drive>/raw/dahiti` | `06_results` | Juliet |
+| Web map | `python -m src.analysis.web_map` → `app/index.html` | `06_results` | Juliet |
+| Tests | `pytest -q` | — | everyone |
+
+Each script explains itself: `python -m <module> --help`.
 
 ## Team
 

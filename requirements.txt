@@ -13,4 +13,5 @@ earthengine-api>=0.1.390
 scikit-image>=0.22
 pymannkendall>=1.4
 tqdm>=4.66
+folium>=0.15
 jupyter>=1.0

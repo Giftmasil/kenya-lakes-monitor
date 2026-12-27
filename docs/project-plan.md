@@ -28,7 +28,7 @@ The project is done only when **all** of these are true:
 - [ ] A public GitHub repo where someone outside the group can clone it, follow the README, and reproduce the results.
 - [ ] A **yearly open-water area time series (1984–2025)** for every lake on the study list, with unreliable years flagged rather than hidden.
 - [ ] A **trained water-segmentation model** (U-Net) that finds water in Sentinel-2 images. It must be evaluated on lakes it never saw in training and compared against a simple non-ML baseline.
-- [ ] Model predictions for two comparison years (e.g. **2016 vs 2025**) for every lake, with area change computed from them.
+- [ ] Model predictions for two comparison years (e.g. **2019 vs 2025**) for every lake, with area change computed from them.
 - [ ] **Validation** of the areas against an independent source (satellite water levels from DAHITI and published figures).
 - [ ] A **vulnerability ranking** of the lakes: which are shrinking, which are expanding and flooding, which are stable, and how confident we are.
 - [ ] A **written report**, a **slide deck**, and a **demo** (a small web map or dashboard).
@@ -91,19 +91,21 @@ baringo, 2025, 225.7, 0.1, 33, True
 ```
 `reliable = pct_unobserved < 5 AND median_clear_looks >= 3`
 
-### C3 — Training chips: `data/chips/{split}/{lake_id}_{year}_{row}_{col}_img.tif` and `..._lbl.tif`
-*Owner: Melissa. Used by Violet.*
+### C3 — Training chips: `data/chips/{split}/{lake_id}_{year}.npz` + `data/chips/manifest.csv`
+*Owner: Melissa. Used by Violet.* (Changed on 27 Dec 2026 from one GeoTIFF per chip; see decisions log.)
 
 ```
-Image : GeoTIFF, 256 x 256 px, 10 m, float32, 6 bands in this order:
-        B2 (blue), B3 (green), B4 (red), B8 (NIR), B11 (SWIR1), B12 (SWIR2)
-        reflectance scaled to 0–1
-Label : GeoTIFF, 256 x 256 px, uint8:  0 = land, 1 = water, 255 = no data/ignore
+One compressed .npz per lake and year (Google Drive is very slow with thousands of small files):
+  img  : (N, 6, 256, 256) uint16   B2, B3, B4, B8, B11, B12, surface reflectance x 10000 (0 = no data)
+  lbl  : (N, 256, 256)    uint8    0 = land, 1 = water, 255 = no data/ignore
+  rows, cols : top-left pixel of each chip in the source GeoTIFF (10 m, EPSG:32637)
+Years: 2019, 2020, 2021 (JRC monthly labels end in 2021)
 Split : by LAKE, never by chip (prevents data leakage)
         train: baringo, naivasha, turkana (south basin), elementaita
         val  : solai, bogoria
         test : nakuru, magadi, ol_bolossat
-Manifest: data/chips/manifest.csv  ->  chip_id, lake_id, year, split, pct_water, pct_nodata
+Manifest: data/chips/manifest.csv -> chip_id, lake_id, year, split, file, index, row, col, pct_water, pct_nodata
+Hand-corrected test set: chips/test_hand/test_hand.npz (img, lbl, chip_id, lake_id); fixes in docs/hand_labels.json
 ```
 
 ### C4 — Model predictions: `outputs/predictions/{lake_id}_{year}_water.tif`
@@ -111,7 +113,9 @@ Manifest: data/chips/manifest.csv  ->  chip_id, lake_id, year, split, pct_water,
 
 ```
 GeoTIFF covering the whole lake polygon from C1, 10 m, uint8: 0 = land, 1 = water, 255 = no data
-Plus outputs/predictions/model_areas.csv -> lake_id, year, area_km2, pct_nodata
+GeoTIFFs live on the shared Drive (kenya-lakes/predictions/), not in git.
+Plus outputs/predictions/model_areas.csv -> lake_id, year, method (unet | mndwi_zero | mndwi_otsu),
+     area_km2, pct_nodata, coverage (whole_lake | south_basin for Turkana)
 ```
 
 ### C5 — Final results: `outputs/results/vulnerability_ranking.csv`
@@ -334,7 +338,7 @@ Melissa builds the dataset the model learns from: satellite images cut into tile
 | M3 | Tiling into aligned chips | 2–3 |
 | M4 | Dataset cleaning & manifest | 3 |
 | M5 | Hand-corrected test set (with Juliet) | 3 |
-| M6 | Inference composites for 2016 & 2025 | 3 |
+| M6 | Inference composites for 2019 & 2025 | 3 |
 | M7 | Dataset documentation | 3–4 |
 
 **M1 — Sentinel-2 composites**
@@ -362,7 +366,7 @@ Melissa builds the dataset the model learns from: satellite images cut into tile
 - Done when: all 40 are corrected and cross-checked. **This set is the most important evaluation in the project.**
 
 **M6 — Inference composites**
-- Do: same as M1 but for the **two comparison years, 2016 and 2025**, covering the full lake polygon (not chips), for all 9 lakes. Hand them to Violet.
+- Do: same as M1 but for the **two comparison years, 2019 and 2025**, covering the full lake polygon (not chips), for all 9 lakes. Hand them to Violet.
 - Done when: 18 composites (9 lakes × 2 years) are on Drive with true-colour previews.
 
 **M7 — Documentation**
@@ -380,7 +384,7 @@ Violet builds, trains and fairly evaluates the model, and uses it to produce the
 | V2 | U-Net training | 3–4 |
 | V3 | Evaluation on held-out lakes | 4 |
 | V4 | Error analysis | 4 |
-| V5 | Inference on 2016 & 2025 + model areas | 4–5 |
+| V5 | Inference on 2019 & 2025 + model areas | 4–5 |
 | V6 | Model docs & report section | 5 |
 
 **V1 — Data loader + baselines**
@@ -406,7 +410,7 @@ Violet builds, trains and fairly evaluates the model, and uses it to produce the
 - Done when: each error type has an example and an explanation.
 
 **V5 — Inference & model areas**
-- Do: run the model over the full 2016 and 2025 composites (M6) with sliding windows and overlap, stitching predictions so there are no seams at tile edges. Keep only water inside each lake polygon and connected to the main body. Compute area (convert pixel area properly, or reproject to EPSG:6933 first). Output per contract C4.
+- Do: run the model over the full 2019 and 2025 composites (M6) with sliding windows and overlap, stitching predictions so there are no seams at tile edges. Keep only water inside each lake polygon and connected to the main body. Compute area (convert pixel area properly, or reproject to EPSG:6933 first). Output per contract C4.
 - Done when: 18 prediction maps + `model_areas.csv` exist, with a visual check that they show no visible tile seams.
 
 **V6 — Docs & report**
@@ -436,13 +440,13 @@ Juliet turns the numbers into answers: are they right, which lakes are most vuln
 - See M5. Juliet corrects 20 chips and cross-checks Melissa's 20.
 
 **J3 — Validation**
-- Do: register on DAHITI and download water level time series for the study lakes that have them (Turkana, Baringo, Naivasha, etc.). For each lake, check that **area goes up when level goes up**: scatter plot of yearly mean level vs WOfS area, plus a Pearson/Spearman correlation. Compare WOfS areas and model areas (2016, 2025) with the published values from J1.
+- Do: register on DAHITI and download water level time series for the study lakes that have them (Turkana, Baringo, Naivasha, etc.). For each lake, check that **area goes up when level goes up**: scatter plot of yearly mean level vs WOfS area, plus a Pearson/Spearman correlation. Compare WOfS areas and model areas (2019, 2025) with the published values from J1.
 - Output: `src/analysis/validate.py`, `outputs/results/validation.csv`, scatter plots.
 - Done when: each lake has a validation verdict (good / partial / no independent data) with a reason.
 
 **J4 — Vulnerability ranking**
 - Do: for each lake, from the **reliable** WOfS years only:
-  - % change 2010 → 2025 and 2016 → 2025 (the latter compared with the model's numbers).
+  - % change 2010 → 2025 and 2019 → 2025 (the latter compared with the model's numbers).
   - Long-term trend with **Theil–Sen slope** and **Mann–Kendall test** (`pymannkendall`), which handle noisy data and outliers.
   - Direction: expanding / shrinking / stable (stable = trend not significant at p < 0.05).
   - Confidence: high / medium / low, based on validation (J3), model–WOfS agreement, and lake type (swamp or saline = lower confidence).
@@ -450,7 +454,7 @@ Juliet turns the numbers into answers: are they right, which lakes are most vuln
 - Done when: every lake has a direction, a rank and a confidence, with the reasoning written down.
 
 **J5 — Maps & figures**
-- Do: a before/after map per lake (2016 vs 2025 water outline over the satellite image), a Kenya overview map with lakes coloured by direction of change, and the final ranking chart. Use consistent colours (e.g. blue = expanding, orange = shrinking, grey = stable) and check they're colour-blind safe.
+- Do: a before/after map per lake (2019 vs 2025 water outline over the satellite image), a Kenya overview map with lakes coloured by direction of change, and the final ranking chart. Use consistent colours (e.g. blue = expanding, orange = shrinking, grey = stable) and check they're colour-blind safe.
 - Output: `outputs/figures/final/`.
 
 **J6 — Dashboard / web map**
@@ -485,7 +489,7 @@ Juliet turns the numbers into answers: are they right, which lakes are most vuln
 ### Week 3 — Data → Model
 - [ ] Full chip dataset, cleaned, split, checked — Melissa (M3, M4)
 - [ ] Hand-corrected 40 test chips — Melissa + Juliet (M5, J2)
-- [ ] Inference composites 2016 & 2025 — Melissa (M6)
+- [ ] Inference composites 2019 & 2025 — Melissa (M6)
 - [ ] JRC cross-check + baseline charts — Aneselmus (A4, A5)
 - [ ] Baseline scores done; start U-Net training — Violet (V1, V2)
 - [ ] Integration check M3 — Gift
@@ -550,7 +554,7 @@ Juliet turns the numbers into answers: are they right, which lakes are most vuln
 - [ ] Baseline scores (MNDWI, Otsu)
 - [ ] U-Net scores on held-out lakes, both label sets, per lake
 - [ ] Error analysis figures
-- [ ] 2016 & 2025 predictions for all 9 lakes + `model_areas.csv`
+- [ ] 2019 & 2025 predictions for all 9 lakes + `model_areas.csv`
 - [ ] `MODEL.md` + weights on Drive
 
 **Analysis**
