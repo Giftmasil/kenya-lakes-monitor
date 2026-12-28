@@ -37,11 +37,10 @@ import torch
 import torch.nn.functional as F
 from torch.utils.data import DataLoader
 
-from src.common import IGNORE, S2_BANDS
+from src.common import DEV_LAKES, IGNORE, S2_BANDS
 from src.model.data import ChipDataset, band_stats, load_lake_chips
 from src.model.metrics import scores
 
-DEV_LAKES = ["baringo", "naivasha", "elementaita", "turkana", "bogoria", "solai"]   # never the test lakes
 
 
 def build_model(encoder_weights="imagenet"):

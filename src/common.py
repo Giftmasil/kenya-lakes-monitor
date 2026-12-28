@@ -36,6 +36,8 @@ EXPORT_CRS = "EPSG:32637"                            # UTM 37N, 10 m pixels for 
 PIXEL_M2 = 100.0                                     # 10 m x 10 m
 CHIP = 256                                           # chip size in pixels (2.56 km)
 IGNORE = 255                                         # label value meaning "unknown, ignore"
+# Lakes used for cross-validation and the final model; nakuru, magadi, ol_bolossat are the final test.
+DEV_LAKES = ["baringo", "naivasha", "elementaita", "turkana", "bogoria", "solai"]
 CLOUD_SCORE_MIN = 0.60                               # Cloud Score+ cs_cdf threshold
 
 # Turkana is too large to export at 10 m, so the model only uses its south basin.

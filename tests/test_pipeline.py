@@ -127,7 +127,7 @@ def test_read_dahiti_formats(tmp_path):
 
 def test_cv_folds_never_touch_test_lakes():
     from src.model.cv import FOLDS
-    from src.model.train import DEV_LAKES
+    from src.common import DEV_LAKES
     held = [lk for f in FOLDS for lk in f]
     assert sorted(held) == sorted(DEV_LAKES)            # every development lake is held out exactly once
     assert not {"nakuru", "magadi", "ol_bolossat"} & set(held)

@@ -35,7 +35,6 @@ import numpy as np
 import pandas as pd
 
 from src.common import FIGURES, IGNORE, RESULTS, mndwi
-from src.model.data import load_lake_chips
 from src.model.metrics import confusion, mndwi_zero, otsu_threshold, scores
 
 FOLDS = [["baringo", "solai"], ["naivasha", "bogoria"], ["turkana", "elementaita"]]
@@ -116,7 +115,9 @@ def main():
     ap.add_argument("--seed", type=int, default=42)
     args = ap.parse_args()
 
-    from src.model.train import fit      # imported here so --help works without PyTorch
+    # imported here so the tests and --help work without PyTorch
+    from src.model.data import load_lake_chips
+    from src.model.train import fit
 
     lakes = [lk for f in FOLDS for lk in f]
     chips = load_lake_chips(args.chips_dir, lakes)
