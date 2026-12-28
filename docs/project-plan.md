@@ -391,17 +391,17 @@ Violet builds, trains and fairly evaluates the model, and uses it to produce the
 - Do: write a PyTorch `Dataset` that reads the chips via `manifest.csv`, normalises bands, and applies simple augmentations (flips, 90° rotations) **to training only**. Score two **non-ML baselines** on the val and test sets first:
   1. **MNDWI threshold:** MNDWI = (B3 − B11)/(B3 + B11); water if > 0.
   2. **Otsu threshold** on MNDWI per chip.
-- Output: `src/model/dataset.py`, `src/model/baselines.py`, `outputs/results/baseline_scores.csv`.
+- Output: `src/model/data.py`, `src/model/metrics.py` (MNDWI and Otsu baselines).
 - Done when: baseline scores exist. The model must beat these to be worth anything.
 
-**V2 — U-Net training**
-- Do: use `segmentation-models-pytorch`, U-Net with a ResNet-34 encoder (ImageNet weights; adapt the first layer to 6 input bands), loss = Dice + BCE, **ignore label 255**. Train on Colab GPU with early stopping on validation IoU. Log every run (settings + scores) in `docs/experiments.md`. Try at most 3–4 variants (e.g. with/without SWIR bands, different learning rates). Don't spend weeks tuning.
-- Output: `src/model/train.py`, best weights on Drive (`models/unet_best.pth`), a training-curve figure.
-- Done when: validation IoU has stopped improving, and the best run is recorded with its exact settings and seed.
+**V2 — Cross-validation and U-Net training** (changed 28 Dec 2026)
+- Do: U-Net with a ResNet-34 encoder (ImageNet weights, first layer adapted to 6 bands), loss = Dice + BCE, **ignore label 255**. First run leave-lakes-out cross-validation on the 6 development lakes (`src.model.cv`: 3 folds, 2 lakes held out per fold) to get a held-out score for each lake and to choose the number of epochs. Then train the final model on all 6 lakes for that many epochs (`src.model.train`). The 3 test lakes are not used in either step.
+- Output: `src/model/cv.py`, `src/model/train.py`, `outputs/results/cv_metrics.csv`, `outputs/figures/cv_curve.png`, final weights on Drive (`models/final_model.pth`), training-loss figure.
+- Done when: every development lake has a held-out score, and the final model is trained with the chosen epochs and seed 42.
 
 **V3 — Evaluation on held-out lakes**
 - Do: evaluate the best model **once** on the test lakes (Nakuru, Magadi, Ol Bolossat), on both the JRC-labelled chips and the **hand-corrected 40 chips** (M5). Report per lake: **IoU, F1, precision, recall, and area error %**, next to the two baselines.
-- Output: `src/model/evaluate.py`, `outputs/results/model_scores.csv`.
+- Output: `src/model/evaluate.py`, `outputs/results/model_metrics.csv` (U-Net and both baselines).
 - Done when: the results table is complete. Report it honestly even where the model loses.
 
 **V4 — Error analysis**

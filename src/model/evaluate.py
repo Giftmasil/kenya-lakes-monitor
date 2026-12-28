@@ -3,7 +3,8 @@
 Test sets:
     test       every valid chip from the test lakes (Nakuru, Magadi, Ol Bolossat), JRC labels
     test_hand  the 40 hand-corrected chips (most trustworthy), if built
-Methods: unet, mndwi_zero (MNDWI > 0), mndwi_otsu (MNDWI > per-chip Otsu threshold)
+Methods: unet, mndwi_zero (MNDWI > 0), mndwi_otsu (MNDWI > one Otsu threshold per lake, set
+from all of that lake's chips together; Otsu fails on chips that are all land or all water)
 
 Outputs:
     outputs/results/model_metrics.csv   dataset, method, lake_id ("all" = pooled), iou, f1,
@@ -11,7 +12,7 @@ Outputs:
     outputs/figures/model_examples.png  six test chips: image, label, U-Net, MNDWI > 0
 
 Run (GPU optional, a few minutes):
-    python -m src.model.evaluate --chips-dir /content/chips --model /content/drive/MyDrive/kenya-lakes/models/best.pth
+    python -m src.model.evaluate --chips-dir /content/chips --model /content/drive/MyDrive/kenya-lakes/models/final_model.pth
 """
 from __future__ import annotations
 
@@ -24,7 +25,8 @@ import torch
 
 from src.common import FIGURES, IGNORE, RESULTS
 from src.model.data import load_split, normalise
-from src.model.metrics import confusion, mndwi_otsu, mndwi_zero, scores
+from src.common import mndwi
+from src.model.metrics import confusion, mndwi_zero, otsu_threshold, scores
 from src.model.train import build_model
 
 
@@ -45,8 +47,10 @@ def unet_predict(model, imgs, mean, std, device, batch=16):
 
 
 def score_set(name, imgs, lbls, lake_ids, unet_preds):
+    lake_ids = np.asarray(lake_ids)
+    thresholds = {lk: otsu_threshold(imgs[lake_ids == lk]) for lk in np.unique(lake_ids)}
     methods = {"unet": lambda i: unet_preds[i], "mndwi_zero": lambda i: mndwi_zero(imgs[i]),
-               "mndwi_otsu": lambda i: mndwi_otsu(imgs[i])}
+               "mndwi_otsu": lambda i: mndwi(imgs[i]) > thresholds[lake_ids[i]]}
     rows = []
     for method, fn in methods.items():
         per_lake = {}
