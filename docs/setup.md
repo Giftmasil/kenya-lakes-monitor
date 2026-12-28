@@ -15,7 +15,7 @@ That PR is how we confirm everyone can clone, branch, commit, open a PR and get 
 | Member | GitHub username | Repo cloned | Python 3.11 + venv | `pip install -r requirements.txt` | Drive shortcut | Colab works | Earth Engine test |
 |---|---|---|---|---|---|---|---|
 | Masila Muuo Gift | Giftmasil | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Aneselmus Oyando | | | | | | | |
+| Aneselmus Oyando |aneselmus |✅ | | |✅ |✅ |✅ |
 | Angwenyi Melissa | | | | | | | |
 | Onyango Violet Atieno | Favour0950 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Otieno Juliet Jaoko |julietjaoko |✅ |✅ |✅ |✅ |✅ |✅ |
