@@ -18,7 +18,7 @@ That PR is how we confirm everyone can clone, branch, commit, open a PR and get 
 | Aneselmus Oyando | | | | | | | |
 | Angwenyi Melissa | | | | | | | |
 | Onyango Violet Atieno | Favour0950 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Otieno Juliet Jaoko | | | | | | | |
+| Otieno Juliet Jaoko |julietjaoko |✅ |✅ | |✅ |✅ |✅ |
 
 ---
 
