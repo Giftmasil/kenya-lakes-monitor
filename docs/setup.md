@@ -16,7 +16,7 @@ That PR is how we confirm everyone can clone, branch, commit, open a PR and get 
 |---|---|---|---|---|---|---|---|
 | Masila Muuo Gift | Giftmasil | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Angwenyi Melissa |melissaangwenyi | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Aneselmus Oyando |aneselmus |✅ | | |✅ |✅ |✅ |
+| Aneselmus Oyando |aneselmus |✅ |✅ |✅ |✅ |✅ |✅ |
 | Onyango Violet Atieno | Favour0950 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Otieno Juliet Jaoko |julietjaoko |✅ |✅ |✅ |✅ |✅ |✅ |
 
