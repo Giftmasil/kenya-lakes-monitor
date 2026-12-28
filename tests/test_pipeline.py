@@ -123,3 +123,24 @@ def test_read_dahiti_formats(tmp_path):
         df = read_dahiti(f)
         assert len(df) == 3 and df.height_m.iloc[-1] == 973.0
         assert list(yearly_levels(df).index) == [2015, 2016]
+
+
+def test_cv_folds_never_touch_test_lakes():
+    from src.model.cv import FOLDS
+    from src.model.train import DEV_LAKES
+    held = [lk for f in FOLDS for lk in f]
+    assert sorted(held) == sorted(DEV_LAKES)            # every development lake is held out exactly once
+    assert not {"nakuru", "magadi", "ol_bolossat"} & set(held)
+
+
+def test_cv_summary_picks_best_mean_epoch():
+    from src.model.cv import summarise
+    rows = []
+    for fold, lakes in enumerate([["a", "b"], ["c", "d"]], start=1):
+        for epoch, iou in enumerate([0.5, 0.9, 0.7]):
+            for lk in lakes:
+                rows.append({"fold": fold, "epoch": epoch, "lake_id": lk, "iou": iou, "f1": iou,
+                             "precision": iou, "recall": iou, "area_err_pct": 0.0})
+    best, curve, table = summarise(pd.DataFrame(rows), [])
+    assert best == 1 and abs(curve[1] - 0.9) < 1e-9
+    assert set(table[table.method == "unet"].lake_id) >= {"a", "b", "c", "d", "MEAN", "STD"}

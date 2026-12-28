@@ -258,9 +258,10 @@ _Filled in as each stage is built._
 | Sentinel-2 exports | `python -m src.dataset.export_s2` (then `--status`) | `03_training_data` | Melissa |
 | Chips + manifest | `python -m src.dataset.make_chips --data-dir <Drive folder>` | `03_training_data` | Melissa |
 | Hand-corrected test set | in the notebook (`src/dataset/hand_label.py`) | `04_hand_correct` | Melissa + Juliet |
-| Train U-Net | `python -m src.model.train --chips-dir /content/chips --out-dir <Drive>/models` | `05_train_model` | Violet |
-| Test vs baselines | `python -m src.model.evaluate --chips-dir /content/chips --model <Drive>/models/best.pth` | `05_train_model` | Violet |
-| Map 2019 and 2025 | `python -m src.model.predict --data-dir <Drive folder> --model <Drive>/models/best.pth` | `05_train_model` | Violet |
+| Leave-lakes-out cross-validation | `python -m src.model.cv --chips-dir /content/chips --out-dir <Drive>/models/cv --epochs 30` | `05_train_model` | Violet |
+| Train final U-Net (6 lakes) | `python -m src.model.train --chips-dir /content/chips --out-dir <Drive>/models --epochs <chosen by cv>` | `05_train_model` | Violet |
+| Test vs baselines | `python -m src.model.evaluate --chips-dir /content/chips --model <Drive>/models/final_model.pth` | `05_train_model` | Violet |
+| Map 2019 and 2025 | `python -m src.model.predict --data-dir <Drive folder> --model <Drive>/models/final_model.pth` | `05_train_model` | Violet |
 | Trends + ranking | `python -m src.analysis.rank --dahiti-dir <Drive>/raw/dahiti` | `06_results` | Juliet |
 | Figures | `python -m src.analysis.figures --dahiti-dir <Drive>/raw/dahiti` | `06_results` | Juliet |
 | Web map | `python -m src.analysis.web_map` → `app/index.html` | `06_results` | Juliet |

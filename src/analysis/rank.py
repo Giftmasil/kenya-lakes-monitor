@@ -8,15 +8,20 @@ Inputs (only the first is required):
 
 For each lake, using reliable years only:
   - Theil-Sen slope (median slope over all pairs of years; one or two odd years barely move it)
-    and the Mann-Kendall test (is the trend real? p < 0.05), for 1984-2025 and for 2010-2025
+    and the Hamed-Rao modified Mann-Kendall test (is the trend real? p < 0.05), for 1984-2025
+    and for 2010-2025. The modified test corrects for autocorrelation: a lake's area this year
+    is close to last year's, which makes the plain test report trends as significant too often.
   - trend as % of the lake's median area per year, so big and small lakes compare fairly
   - direction (2010-2025): expanding / shrinking if p < 0.05, otherwise stable
   - checks: does JRC show the same direction (1984-2021)? Do area and DAHITI level move
     together (Spearman r)? How far is the model's 2025 area from WOfS?
-  - confidence: high   >= 80% of years reliable, JRC agrees, and r >= 0.6 where DAHITI exists
-                low    < 50% of years reliable, or JRC disagrees, or r < 0.3
+  - confidence: high   >= 80% of years 2000-2025 reliable, JRC agrees, and r >= 0.6 where DAHITI exists
+                low    < 50% of years 2000-2025 reliable, or JRC disagrees, or r < 0.3
+    (2000-2025 because Landsat coverage of East Africa in the late 1980s and 1990s is poor for
+    every lake, so counting those years would only measure the archive, not the lake)
                 medium everything else
-  - rank: by |trend % per year| (2010-2025), significant trends first
+  - rank: by |trend % per year| for 2010-2025, significant trends first; the full-record trend
+    is reported alongside
 
 Outputs:
     outputs/results/trends.csv               every lake x window with slope, p-value, etc.
@@ -38,16 +43,20 @@ from src.analysis.dahiti import load_all
 from src.common import PREDICTIONS, PROCESSED, RESULTS, load_lakes
 
 WINDOWS = {"full": (1984, 2025), "recent": (2010, 2025)}
+CONFIDENCE_YEARS = (2000, 2025)
 ALPHA = 0.05
 MIN_YEARS = 6
 
 
 def trend(years: np.ndarray, areas: np.ndarray, median_area: float) -> dict:
-    """Theil-Sen slope and Mann-Kendall p-value for one series."""
+    """Theil-Sen slope and Hamed-Rao modified Mann-Kendall p-value for one series."""
     if len(years) < MIN_YEARS:
         return {"n_years": len(years), "slope_km2_per_yr": np.nan, "slope_pct_per_yr": np.nan, "p_value": np.nan}
     slope = theilslopes(areas, years)[0]
-    p = mk.original_test(areas).p
+    with np.errstate(invalid="ignore", divide="ignore"):
+        p = mk.hamed_rao_modification_test(areas).p
+    if np.isnan(p):                      # perfectly smooth series: no noise to model, use the plain test
+        p = mk.original_test(areas).p
     return {"n_years": int(len(years)), "slope_km2_per_yr": float(slope),
             "slope_pct_per_yr": float(100 * slope / median_area) if median_area else np.nan, "p_value": float(p)}
 
@@ -84,7 +93,9 @@ def analyse(wofs: pd.DataFrame, jrc: pd.DataFrame | None, model: pd.DataFrame | 
         rel = g[g.reliable.astype(str).str.lower() == "true"]
         series = rel.set_index("year").area_km2
         median_area = float(series.median()) if len(series) else np.nan
-        reliable_frac = len(rel) / len(g) if len(g) else 0.0
+        y0, y1 = CONFIDENCE_YEARS
+        rel_recent = ((g.year >= y0) & (g.year <= y1) & (g.reliable.astype(str).str.lower() == "true")).sum()
+        reliable_frac = rel_recent / (y1 - y0 + 1)
 
         res = {}
         for name, (y0, y1) in WINDOWS.items():
@@ -139,7 +150,7 @@ def analyse(wofs: pd.DataFrame, jrc: pd.DataFrame | None, model: pd.DataFrame | 
             "model_vs_wofs_diff_pct": round(model_diff, 1) if not np.isnan(model_diff) else np.nan,
             "validation_r": round(validation_r, 2) if not np.isnan(validation_r) else np.nan,
             "jrc_agrees": jrc_agrees,
-            "reliable_years_pct": round(100 * reliable_frac),
+            "reliable_years_2000_2025_pct": round(100 * reliable_frac),
             "confidence": conf,
         })
 

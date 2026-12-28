@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import glob
+import re
 from pathlib import Path
 
 import numpy as np
@@ -28,6 +29,23 @@ def load_split(chips_dir, split: str):
     if not files:
         raise FileNotFoundError(f"no .npz chips in {Path(chips_dir) / split}")
     return load_npz(files)
+
+
+def load_lake_chips(chips_dir, lake_ids) -> dict:
+    """{lake_id: (imgs, lbls)} for the given lakes, from the train/ and val/ chip folders.
+
+    Chip files are named {lake_id}_{year}.npz (or with an Earth Engine split suffix).
+    Test-lake chips (test/) are deliberately not searched.
+    """
+    out = {}
+    for lake in lake_ids:
+        pat = re.compile(rf"^{re.escape(lake)}_\d{{4}}")
+        files = sorted(f for split in ("train", "val")
+                       for f in glob.glob(str(Path(chips_dir) / split / "*.npz")) if pat.match(Path(f).name))
+        if not files:
+            raise FileNotFoundError(f"no chips for {lake} in {chips_dir}/train or /val")
+        out[lake] = load_npz(files)
+    return out
 
 
 def band_stats(imgs: np.ndarray):

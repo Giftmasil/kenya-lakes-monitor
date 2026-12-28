@@ -35,6 +35,22 @@ def mndwi_zero(img: np.ndarray) -> np.ndarray:
     return mndwi(img) > 0
 
 
+def otsu_threshold(imgs) -> float:
+    """One Otsu threshold on MNDWI for a whole lake (all its chips or its full composite).
+
+    Otsu needs both land and water in the histogram; a single chip that is all water or all
+    land gives a meaningless threshold, so the evaluation pools each lake's chips first.
+    """
+    vals = []
+    for img in imgs:
+        valid = ~(img == 0).all(axis=0)
+        vals.append(mndwi(img)[valid][::7])          # every 7th pixel is plenty for a histogram
+    vals = np.concatenate(vals) if vals else np.array([])
+    if vals.size < 10 or vals.min() == vals.max():
+        return 0.0
+    return float(threshold_otsu(vals))
+
+
 def mndwi_otsu(img: np.ndarray) -> np.ndarray:
     """Baseline 2: water where MNDWI > a threshold chosen for this chip by Otsu's method."""
     m = mndwi(img)

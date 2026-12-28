@@ -14,7 +14,7 @@ Turkana covers only its south basin (coverage = "south_basin"), so its areas are
 comparable with the whole-lake WOfS record.
 
 Run (GPU strongly recommended, ~10-20 minutes):
-    python -m src.model.predict --data-dir /content/drive/MyDrive/kenya-lakes --model .../models/best.pth
+    python -m src.model.predict --data-dir /content/drive/MyDrive/kenya-lakes --model .../models/final_model.pth
 """
 from __future__ import annotations
 
