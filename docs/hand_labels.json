@@ -1,1 +1,436 @@
-{}
+{
+ "magadi_2021_0_768": {
+  "add": [
+   [
+    168,
+    196,
+    38,
+    50
+   ]
+  ],
+  "ignore": [],
+  "remove": [
+   [
+    20,
+    96,
+    56,
+    92
+   ],
+   [
+    70,
+    98,
+    180,
+    214
+   ],
+   [
+    200,
+    245,
+    210,
+    238
+   ],
+   [
+    240,
+    256,
+    12,
+    30
+   ]
+  ],
+  "source": "jrc",
+  "threshold": 0.0
+ },
+ "magadi_2021_1024_512": {
+  "add": [],
+  "ignore": [],
+  "remove": [
+   [
+    236,
+    256,
+    240,
+    256
+   ]
+  ],
+  "source": "jrc",
+  "threshold": 0.0
+ },
+ "magadi_2021_1024_768": {
+  "add": [],
+  "ignore": [
+   [
+    24,
+    124,
+    220,
+    256
+   ],
+   [
+    50,
+    124,
+    112,
+    172
+   ],
+   [
+    160,
+    256,
+    184,
+    256
+   ],
+   [
+    216,
+    256,
+    0,
+    68
+   ]
+  ],
+  "remove": [
+   [
+    176,
+    256,
+    136,
+    184
+   ],
+   [
+    224,
+    256,
+    68,
+    136
+   ]
+  ],
+  "source": "jrc",
+  "threshold": 0.0
+ },
+ "magadi_2021_1280_256": {
+  "add": [],
+  "ignore": [],
+  "remove": [],
+  "source": "jrc",
+  "threshold": 0.0
+ },
+ "magadi_2021_1280_512": {
+  "add": [],
+  "ignore": [],
+  "remove": [
+   [
+    20,
+    100,
+    247,
+    256
+   ]
+  ],
+  "source": "jrc",
+  "threshold": 0.0
+ },
+ "magadi_2021_1280_768": {
+  "add": [],
+  "ignore": [
+   [
+    96,
+    152,
+    0,
+    52
+   ],
+   [
+    140,
+    172,
+    52,
+    84
+   ]
+  ],
+  "remove": [
+   [
+    0,
+    96,
+    0,
+    96
+   ],
+   [
+    96,
+    140,
+    52,
+    92
+   ],
+   [
+    60,
+    86,
+    168,
+    200
+   ]
+  ],
+  "source": "jrc",
+  "threshold": 0.0
+ },
+ "magadi_2021_1536_256": {
+  "add": [],
+  "ignore": [],
+  "remove": [],
+  "source": "jrc",
+  "threshold": 0.0
+ },
+ "magadi_2021_1536_768": {
+  "add": [],
+  "ignore": [],
+  "remove": [
+   [
+    0,
+    86,
+    170,
+    256
+   ],
+   [
+    104,
+    178,
+    150,
+    256
+   ]
+  ],
+  "source": "jrc",
+  "threshold": 0.0
+ },
+ "magadi_2021_2048_512": {
+  "add": [],
+  "ignore": [],
+  "remove": [],
+  "source": "jrc",
+  "threshold": 0.0
+ },
+ "magadi_2021_2304_256": {
+  "add": [],
+  "ignore": [
+   [
+    148,
+    195,
+    58,
+    96
+   ],
+   [
+    195,
+    256,
+    124,
+    174
+   ]
+  ],
+  "remove": [
+   [
+    124,
+    220,
+    234,
+    256
+   ],
+   [
+    195,
+    256,
+    56,
+    124
+   ]
+  ],
+  "source": "jrc",
+  "threshold": 0.0
+ },
+ "magadi_2021_256_768": {
+  "add": [
+   [
+    106,
+    122,
+    120,
+    134
+   ],
+   [
+    120,
+    138,
+    110,
+    126
+   ],
+   [
+    138,
+    154,
+    96,
+    138
+   ],
+   [
+    148,
+    170,
+    48,
+    64
+   ]
+  ],
+  "ignore": [],
+  "remove": [
+   [
+    0,
+    18,
+    0,
+    16
+   ],
+   [
+    80,
+    210,
+    0,
+    42
+   ],
+   [
+    108,
+    156,
+    176,
+    208
+   ],
+   [
+    190,
+    256,
+    172,
+    225
+   ],
+   [
+    238,
+    256,
+    30,
+    158
+   ]
+  ],
+  "source": "jrc",
+  "threshold": 0.0
+ },
+ "magadi_2021_512_0": {
+  "add": [],
+  "ignore": [],
+  "remove": [
+   [
+    138,
+    208,
+    110,
+    164
+   ],
+   [
+    208,
+    256,
+    90,
+    156
+   ]
+  ],
+  "source": "jrc",
+  "threshold": 0.0
+ },
+ "magadi_2021_768_256": {
+  "add": [],
+  "ignore": [],
+  "remove": [
+   [
+    28,
+    44,
+    34,
+    72
+   ]
+  ],
+  "source": "jrc",
+  "threshold": 0.0
+ },
+ "magadi_2021_768_512": {
+  "add": [],
+  "ignore": [],
+  "remove": [
+   [
+    198,
+    228,
+    174,
+    188
+   ]
+  ],
+  "source": "jrc",
+  "threshold": 0.0
+ },
+ "nakuru_2021_0_512": {
+  "add": [],
+  "ignore": [],
+  "remove": [],
+  "source": "jrc",
+  "threshold": 0.0
+ },
+ "nakuru_2021_1024_256": {
+  "add": [],
+  "ignore": [],
+  "remove": [],
+  "source": "mndwi",
+  "threshold": 0.0
+ },
+ "nakuru_2021_1024_512": {
+  "add": [],
+  "ignore": [],
+  "remove": [],
+  "source": "mndwi",
+  "threshold": 0.0
+ },
+ "nakuru_2021_256_256": {
+  "add": [],
+  "ignore": [],
+  "remove": [],
+  "source": "jrc",
+  "threshold": 0.0
+ },
+ "nakuru_2021_256_512": {
+  "add": [],
+  "ignore": [],
+  "remove": [],
+  "source": "jrc",
+  "threshold": 0.0
+ },
+ "nakuru_2021_512_0": {
+  "add": [],
+  "ignore": [],
+  "remove": [],
+  "source": "mndwi",
+  "threshold": 0.0
+ },
+ "nakuru_2021_768_0": {
+  "add": [],
+  "ignore": [],
+  "remove": [],
+  "source": "jrc",
+  "threshold": 0.0
+ },
+ "ol_bolossat_2021_1024_256": {
+  "add": [],
+  "ignore": [],
+  "remove": [],
+  "source": "mndwi",
+  "threshold": 0.0
+ },
+ "ol_bolossat_2021_1280_512": {
+  "add": [],
+  "ignore": [],
+  "remove": [],
+  "source": "mndwi",
+  "threshold": 0.0
+ },
+ "ol_bolossat_2021_1536_512": {
+  "add": [],
+  "ignore": [],
+  "remove": [],
+  "source": "mndwi",
+  "threshold": 0.0
+ },
+ "ol_bolossat_2021_256_256": {
+  "add": [],
+  "ignore": [],
+  "remove": [],
+  "source": "mndwi",
+  "threshold": 0.0
+ },
+ "ol_bolossat_2021_512_0": {
+  "add": [],
+  "ignore": [],
+  "remove": [],
+  "source": "mndwi",
+  "threshold": 0.0
+ },
+ "ol_bolossat_2021_512_256": {
+  "add": [],
+  "ignore": [],
+  "remove": [],
+  "source": "mndwi",
+  "threshold": 0.0
+ },
+ "ol_bolossat_2021_768_256": {
+  "add": [],
+  "ignore": [],
+  "remove": [],
+  "source": "mndwi",
+  "threshold": 0.0
+ }
+}
