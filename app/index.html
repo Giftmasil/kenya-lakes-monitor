@@ -101,13 +101,13 @@
         
     
             var tile_layer_e1c5f9f48962c7d93025b15301d04035 = L.tileLayer(
-                "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+                "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}",
                 {
   "minZoom": 0,
-  "maxZoom": 19,
-  "maxNativeZoom": 19,
+  "maxZoom": 18,
+  "maxNativeZoom": 18,
   "noWrap": false,
-  "attribution": "\u0026copy; \u003ca href=\"https://www.openstreetmap.org/copyright\"\u003eOpenStreetMap\u003c/a\u003e contributors",
+  "attribution": "Tiles \u0026copy; Esri \u0026mdash; Esri, DeLorme, NAVTEQ, TomTom, Intermap, iPC, USGS, FAO, NPS, NRCAN, GeoBase, Kadaster NL, Ordnance Survey, Esri Japan, METI, Esri China (Hong Kong), and the GIS User Community",
   "subdomains": "abc",
   "detectRetina": false,
   "tms": false,
@@ -117,7 +117,6 @@
             );
         
     
-            tile_layer_e1c5f9f48962c7d93025b15301d04035.addTo(map_51e78cc0f91546918a186249a4d725ca);
         
     
         function geo_json_2e045987655a981bea6a1bb5945b9b53_styler(feature) {
@@ -801,15 +800,15 @@
                     "Streets" : tile_layer_e1c5f9f48962c7d93025b15301d04035,
                 },
                 overlays :  {
-                    "macro_element_2e045987655a981bea6a1bb5945b9b53" : geo_json_2e045987655a981bea6a1bb5945b9b53,
-                    "macro_element_7264738607557f7c5c82c8f79f10faf2" : geo_json_7264738607557f7c5c82c8f79f10faf2,
-                    "macro_element_1a9c8b6ced1866de11f4d3752a2140de" : geo_json_1a9c8b6ced1866de11f4d3752a2140de,
-                    "macro_element_0cec4f94ecac5574bc04408dec50a1f8" : geo_json_0cec4f94ecac5574bc04408dec50a1f8,
-                    "macro_element_126a9523f187dd67c4c1c523676519bb" : geo_json_126a9523f187dd67c4c1c523676519bb,
-                    "macro_element_a55eb8e755f66b9ba11afc9eff0788a5" : geo_json_a55eb8e755f66b9ba11afc9eff0788a5,
-                    "macro_element_1cd7f02b34ab004dd635fd33ed63338a" : geo_json_1cd7f02b34ab004dd635fd33ed63338a,
-                    "macro_element_5497aff71591bc505e2f9328442f0858" : geo_json_5497aff71591bc505e2f9328442f0858,
-                    "macro_element_7f0451a178e2e51a672a8a6960d84216" : geo_json_7f0451a178e2e51a672a8a6960d84216,
+                    "Lake Baringo" : geo_json_2e045987655a981bea6a1bb5945b9b53,
+                    "Lake Bogoria" : geo_json_7264738607557f7c5c82c8f79f10faf2,
+                    "Lake Solai" : geo_json_1a9c8b6ced1866de11f4d3752a2140de,
+                    "Lake Nakuru" : geo_json_0cec4f94ecac5574bc04408dec50a1f8,
+                    "Lake Elementaita" : geo_json_126a9523f187dd67c4c1c523676519bb,
+                    "Lake Naivasha" : geo_json_a55eb8e755f66b9ba11afc9eff0788a5,
+                    "Lake Ol\' Bolossat" : geo_json_1cd7f02b34ab004dd635fd33ed63338a,
+                    "Lake Magadi" : geo_json_5497aff71591bc505e2f9328442f0858,
+                    "Lake Turkana" : geo_json_7f0451a178e2e51a672a8a6960d84216,
                 },
             };
             let layer_control_cbdeae79356ce303a5e03ffebded97a0 = L.control.layers(
