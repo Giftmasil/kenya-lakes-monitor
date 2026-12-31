@@ -1,0 +1,19 @@
+{
+ "folds": [
+  [
+   "baringo",
+   "solai"
+  ],
+  [
+   "naivasha",
+   "bogoria"
+  ],
+  [
+   "turkana",
+   "elementaita"
+  ]
+ ],
+ "epochs_trained": 30,
+ "chosen_epochs": 10,
+ "mean_heldout_iou_at_chosen": 0.9269
+}
