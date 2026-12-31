@@ -56,8 +56,10 @@ def fmt(v, unit="", digits=1, sign=False):
 
 def build(lakes, ranking: pd.DataFrame, wofs: pd.DataFrame, out=OUT):
     m = folium.Map(location=[0.6, 36.4], zoom_start=6, tiles=None, control_scale=True)
+    # Satellite is the default. Streets uses Esri, not tile.openstreetmap.org: OSM's servers
+    # block requests with no Referer header, which is what a browser sends for a file:// page.
     folium.TileLayer("Esri.WorldImagery", name="Satellite").add_to(m)
-    folium.TileLayer("OpenStreetMap", name="Streets").add_to(m)
+    folium.TileLayer("Esri.WorldTopoMap", name="Streets", show=False).add_to(m)
     rk = ranking.set_index("lake_id")
     for _, lake in lakes.iterrows():
         r = rk.loc[lake.lake_id] if lake.lake_id in rk.index else None
@@ -85,6 +87,7 @@ def build(lakes, ranking: pd.DataFrame, wofs: pd.DataFrame, out=OUT):
             highlight_function=lambda _: {"weight": 4, "fillOpacity": 0.45},
             tooltip=f"{lake['name']}: {d}",
             popup=folium.Popup(html, max_width=290),
+            name=lake["name"],                     # label in the layer menu
         ).add_to(m)
     legend = "".join(f'<div><span style="display:inline-block;width:12px;height:12px;background:{c};'
                      f'margin-right:6px;opacity:.8"></span>{k.capitalize()}</div>' for k, c in COLORS.items())
