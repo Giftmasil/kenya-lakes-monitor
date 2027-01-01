@@ -1,294 +1,158 @@
-# Kenya Lakes Monitor
+# Kenyan Lakes Change Monitor
 
-Tracking how Kenya's lakes have shrunk and grown since 1984, using satellite imagery and a water-segmentation model (U-Net).
-
-> **Status:** all pipeline code is in `src/` with one Colab notebook per member in `notebooks/`. Final project due **3 January 2027**. See [`docs/final-week-tasks.md`](docs/final-week-tasks.md) for who runs what.
-
-**Start here:** open the starter notebook in Colab, run it top to bottom, and see the lakes and satellite images for yourself:
-
+[![Checks](https://github.com/Giftmasil/kenya-lakes-monitor/actions/workflows/checks.yml/badge.svg)](https://github.com/Giftmasil/kenya-lakes-monitor/actions/workflows/checks.yml)
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Giftmasil/kenya-lakes-monitor/blob/main/notebooks/01_explore_lakes.ipynb)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-## Why this project
+Measuring how the open-water area of nine Kenyan lakes changed between 1984 and 2025, using satellite imagery and a deep-learning segmentation model, and ranking the lakes by how fast they are changing.
 
-Many of Kenya's Rift Valley lakes (Baringo, Nakuru, Naivasha and others) have risen sharply since 2010, flooding homes, schools and roads. Others, such as Lake Ol' Bolossat, are shrinking. We measure each lake's open-water area over time and rank the lakes by how much they have changed, in either direction.
+Several Rift Valley lakes have risen sharply since 2010, flooding homes, schools and farmland, while Lake Ol Bolossat in the central highlands is reported to be drying. This project builds one open, lake-by-lake record of those changes and states how far each result can be trusted.
 
-## What we're building
+University of Nairobi, AI Programming, Group 8. The full write-up is in [`report/Kenyan_Lakes_Change_Monitor_Final_Report.docx`](report/Kenyan_Lakes_Change_Monitor_Final_Report.docx).
 
-1. **Baseline area history (1984–2025)** for 9 Kenyan lakes, from Digital Earth Africa's Water Observations from Space (WOfS).
-2. **A water-segmentation model (U-Net)** that maps water in Sentinel-2 satellite images, evaluated on lakes it never saw during training.
-3. **A vulnerability ranking** of the lakes, checked against satellite water-level data.
-4. **A web map** to explore the results.
+![Change in open water between 2019 and 2025 at four lakes](outputs/figures/change_maps.png)
 
-## Study lakes
+## Main results
 
-Baringo · Bogoria · Nakuru · Elementaita · Naivasha · Solai · Turkana · Ol Bolossat · Magadi
+- **Five lakes expanded significantly between 2010 and 2025:** Nakuru (+3.8% of its median area per year), Baringo (+3.4%, from 141 to 227 km²), Naivasha, Bogoria and Turkana. All five have high confidence, and their areas track satellite water levels closely (Spearman r = 0.86–0.98).
+- **No lake shrank significantly.** Ol Bolossat's record is very noisy. The model mapped 36% less open water there in the 2025 dry season than in 2019.
+- **The U-Net beat both thresholding baselines on lakes it never saw.** On 28 reviewed test tiles it reached an IoU of 0.948 and an area error of +0.9%. MNDWI > 0 reached 0.931 and +3.6%, and Otsu 0.935 and +2.8%. Most of the gain came at the salt-crusted Lake Magadi.
 
-Their outlines are in [`data/lakes/lakes.geojson`](data/lakes/lakes.geojson). Each outline is the lake's HydroLAKES outline combined with the largest water extent satellites have seen since 1984, plus a 1 km margin. It's a **search area**, not the lake's size. See [`outputs/figures/lakes_aoi_check.png`](outputs/figures/lakes_aoi_check.png) for a picture of all nine.
+| Rank | Lake | Area 2010 (km²) | Area 2025 (km²) | Trend 2010–2025 (% of median per year) | Direction | Confidence |
+|---|---|---|---|---|---|---|
+| 1 | Nakuru | 39.6 | 68.7 | +3.84 | Expanding | High |
+| 2 | Baringo | 141.1 | 227.2 | +3.38 | Expanding | High |
+| 3 | Naivasha | 115.3 | 166.9 | +1.96 | Expanding | High |
+| 4 | Bogoria | 34.0 | 42.6 | +1.38 | Expanding | High |
+| 5 | Turkana | 7,244.9 | 8,198.6 | +0.86 | Expanding | High |
+| 6 | Ol Bolossat | 7.5 | 23.0 | +1.84 | Stable | Medium |
+| 7 | Solai | 7.5 | 10.9 | +1.79 | Stable | High |
+| 8 | Magadi | 78.4 | 72.2 | +0.47 | Stable | High |
+| 9 | Elementaita | 18.8 | 22.0 | +0.14 | Stable | High |
 
-## Repository layout
+Source: [`outputs/results/vulnerability_ranking.csv`](outputs/results/vulnerability_ranking.csv). The interactive map of these results is [`app/index.html`](app/index.html). Download it and open it in any browser.
+
+## How it works
+
+![System overview](outputs/figures/pipeline.png)
+
+1. **Long-term record (1984–2025).** Yearly open-water area of each lake from Digital Earth Africa's Water Observations from Space (WOfS), at 30 m. Years with too little clear imagery are flagged and left out of the trends. The record is checked against JRC Global Surface Water.
+2. **Segmentation model (2019–2025).** A U-Net with a ResNet-34 encoder pretrained on ImageNet, fine-tuned on 10 m Sentinel-2 dry-season composites with JRC water labels. It is evaluated with leave-lakes-out cross-validation on six lakes, then tested once on three lakes it never saw (Nakuru, Magadi, Ol Bolossat), against MNDWI and Otsu thresholding.
+3. **Validation and ranking.** The areas are compared with DAHITI satellite water levels and published figures. Trends are estimated with the Theil–Sen slope and tested with the Hamed–Rao modified Mann–Kendall test. The lakes are ranked, and each gets a confidence rating.
+
+## Repository structure
 
 ```
 kenya-lakes-monitor/
-├── .github/          # automatic PR checks + PR/issue templates
+├── app/index.html            interactive web map of the results
 ├── data/
-│   ├── lakes/        # lake outlines (lakes.geojson), committed
-│   ├── processed/    # small cleaned tables (CSV), committed
-│   ├── raw/          # big downloaded files: NOT in git (see "Shared Google Drive")
-│   └── chips/        # model training tiles: NOT in git, except manifest.csv
+│   ├── lakes/lakes.geojson   search area of each lake
+│   ├── processed/            yearly WOfS and JRC areas (CSV)
+│   └── chips/manifest.csv    list of Sentinel-2 training tiles
+├── docs/                     design decisions, reference values, hand-corrected labels
+├── notebooks/                six Colab notebooks that run the full analysis, in order
+├── outputs/
+│   ├── figures/              all figures used in the report
+│   ├── predictions/          2019 and 2025 areas mapped by the model
+│   └── results/              cross-validation, test scores, trends and ranking (CSV)
+├── report/                   final project report
 ├── src/
-│   ├── make_lakes.py # builds data/lakes/lakes.geojson
-│   ├── baseline/     # yearly lake areas from WOfS / JRC
-│   ├── dataset/      # Sentinel-2 export, labels, tiling, cleaning
-│   ├── model/        # U-Net training, evaluation, inference
-│   └── analysis/     # validation, ranking, charts
-├── notebooks/        # exploration only; final code lives in src/
-│   ├── 01_explore_lakes.ipynb   # starter notebook: lakes, Earth Engine, first images
-│   ├── 02_wofs_areas.ipynb      # Aneselmus: baseline areas, JRC check, charts
-│   ├── 03_training_data.ipynb   # Melissa: Sentinel-2 exports and chips
-│   ├── 04_hand_correct.ipynb    # Melissa + Juliet: 40 hand-corrected test chips
-│   ├── 05_train_model.ipynb     # Violet: train, test and map with the U-Net (GPU)
-│   └── 06_results.ipynb         # Juliet: validation, ranking, figures, web map
-├── app/              # web map / dashboard
-├── outputs/          # figures, results (small files only)
-├── report/           # written report and slides
-└── docs/             # project plan, setup checklist, decisions, meeting notes
+│   ├── baseline/             WOfS and JRC areas, charts
+│   ├── dataset/              Sentinel-2 export, labels, tiling, hand-correction tool
+│   ├── model/                U-Net training, cross-validation, evaluation, mapping
+│   └── analysis/             DAHITI reader, trend tests, ranking, figures, web map
+└── tests/                    automated tests (run on every pull request)
 ```
 
-The full plan, with who does what and the file formats everyone must follow, is in [`docs/project-plan.md`](docs/project-plan.md).
+Large files (Sentinel-2 composites, tiles, model weights and prediction maps, about 1.1 GB) are not stored in the repository. The notebooks create them in a Google Drive folder.
 
----
+## Getting started
 
-## Getting started on your laptop
+### Requirements
 
-Requires **Python 3.11** and **Git** (or GitHub Desktop).
+- Python 3.11
+- Git
+
+### Install and test (about five minutes, no accounts needed)
 
 ```bash
 git clone https://github.com/Giftmasil/kenya-lakes-monitor.git
 cd kenya-lakes-monitor
-
 python -m venv .venv
-# Windows:    .venv\Scripts\activate
-# Mac/Linux:  source .venv/bin/activate
-
-pip install -r requirements.txt        # everyone
-pip install -r requirements-ml.txt     # only if you train or run the model
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt pytest
+pytest
 ```
 
-With GitHub Desktop instead: **File → Clone repository → Giftmasil/kenya-lakes-monitor**, then open the folder in VS Code and run the `venv` and `pip` lines in its terminal.
+All 13 tests should pass. The result tables in `outputs/results/` and `data/processed/` and the web map in `app/` can then be used directly.
 
-**Accounts:** GitHub uses your personal account. **Colab, Google Drive and Earth Engine all use your UoN student account** (`@students.uonbi.ac.ke`).
-
-**Google Earth Engine:** the team shares one project, **`kenya-lakes-monitor`**. Ask the project lead to add your UoN email, then follow [`docs/setup.md`](docs/setup.md) to test it. On your laptop, run `earthengine authenticate` once and sign in with your UoN account. In code:
-
-```python
-import ee
-ee.Initialize(project="kenya-lakes-monitor")
-```
-
----
-
-## Working in Google Colab
-
-Colab's free plan is enough for this project, including the GPU for model training. **You don't need Colab Pro.**
-
-### Why you need a setup cell
-
-Opening a notebook from GitHub in Colab gives you **only that one notebook file**, not the rest of the repo (`src/`, `data/lakes/`…). On top of that, Colab starts on a **fresh, empty machine every session**. So every notebook that uses the repo starts with a setup cell that clones it.
-
-### Step 1: Run this setup cell first, every session
-
-Paste it as the **first cell** of every notebook:
-
-```python
-# ── Setup: run first in every Colab session ──────────────────────────────
-import os
-REPO = "/content/kenya-lakes-monitor"
-
-if not os.path.exists(REPO):                       # first run this session: download the repo
-    !git clone -q https://github.com/Giftmasil/kenya-lakes-monitor.git {REPO}
-%cd {REPO}
-!git pull -q                                       # get the latest version of main
-!pip install -q -r requirements.txt                # install what Colab doesn't already have
-# !pip install -q -r requirements-ml.txt           # uncomment only for model training
-```
-
-It takes about 30–60 seconds. After that, everything in the repo works as it does on your laptop:
-
-```python
-import geopandas as gpd
-lakes = gpd.read_file("data/lakes/lakes.geojson")
-lakes.explore(column="type")                       # interactive map of the 9 lakes
-
-from src.make_lakes import LAKES                   # the team's own code imports normally
-```
-
-**Testing a teammate's branch before approving their PR:** add `!git checkout <branch-name>` after the `git pull` line.
-
-### Step 2: Connect the shared Google Drive (when you need big data)
-
-```python
-from google.colab import drive
-drive.mount("/content/drive")
-DATA = "/content/drive/MyDrive/kenya-lakes"        # the team's shared data folder
-```
-
-And for Earth Engine:
-
-```python
-import ee
-ee.Authenticate()                                  # pick your UoN account in the pop-up
-ee.Initialize(project="kenya-lakes-monitor")
-```
-
-The first time, Colab asks you to allow access to your Drive. See **Shared Google Drive** below for what's in the folder and how to make it show up.
-
-### Step 3: Open, edit and save notebooks
-
-- **Open the starter notebook in one click:** [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Giftmasil/kenya-lakes-monitor/blob/main/notebooks/01_explore_lakes.ipynb)
-  (direct link: <https://colab.research.google.com/github/Giftmasil/kenya-lakes-monitor/blob/main/notebooks/01_explore_lakes.ipynb>). It already contains the setup cell, a map of the 9 lakes, the Earth Engine connection, image counts per lake, a cloud-free picture of a lake, and the MNDWI water index. **Use it as the template for your own notebooks.**
-- **Open any other notebook:** in Colab, go to **File → Open notebook → GitHub**, enter `Giftmasil/kenya-lakes-monitor`, pick a branch, and choose a notebook from `notebooks/`. Or swap the file name in the link above, e.g.
-  `https://colab.research.google.com/github/Giftmasil/kenya-lakes-monitor/blob/main/notebooks/<name>.ipynb`
-- **Notebooks still on a branch** (not merged yet): replace `main` in the link with the branch name, or pick the branch in the **Branch** dropdown of **File → Open notebook → GitHub**.
-- **Save it back to GitHub.** `main` is protected, so Colab can't save to it directly:
-  1. On github.com, use the branch dropdown to create a new branch (e.g. `notebooks/explore-lakes`).
-  2. In Colab: **Edit → Clear all outputs** (maps and images can push a notebook over the 5 MB limit in our checks).
-  3. **File → Save a copy in GitHub**, pick **your branch**, write a commit message, and save.
-  4. On github.com, open a **pull request** from that branch.
-- **Never use `git push` from inside Colab.** It needs a GitHub access token, and tokens pasted into notebooks tend to get committed by accident.
-
-### Quick shortcut: reading a single file
-
-If a notebook only needs one file from the repo, it can skip the setup cell and read the file straight from GitHub:
-
-```python
-lakes = gpd.read_file("https://raw.githubusercontent.com/Giftmasil/kenya-lakes-monitor/main/data/lakes/lakes.geojson")
-```
-
-### Free Colab tips
-
-- Free sessions **disconnect after a few hours or when idle**, and everything on the Colab machine is deleted. Save anything you want to keep to **Drive**.
-- When training the model, **save a checkpoint to Drive after every epoch**, so a disconnect only costs one epoch.
-- Only the model training needs a GPU: **Runtime → Change runtime type → T4 GPU**. Everything else runs on the normal CPU runtime.
-
----
-
-## Shared Google Drive: what goes where
-
-**Rule:** GitHub holds the **code and small results**. Google Drive holds the **big files**. Anything big can be rebuilt by a script in `src/`, so Drive is a working store, not the only copy of anything important.
-
-| Goes in **GitHub** | Goes on **Google Drive** |
-|---|---|
-| All code (`src/`, `app/`) | Raw satellite downloads (`.tif`) |
-| Notebooks (with outputs cleared) | Sentinel-2 composites exported from Earth Engine |
-| `data/lakes/lakes.geojson` | Training chips (thousands of small `.tif` files) |
-| Small CSVs (`data/processed/`, `outputs/results/`) | Model weights (`.pth`) |
-| Figures (`.png`) for the report and README | Full-lake prediction maps (`.tif`) |
-| Docs, report, slides | Anything over 5 MB |
-
-Our PR checks block `.tif`, `.pth`, `.zip` and `.env` files, and anything over 5 MB, so big files can't end up in GitHub by mistake.
-
-### Folder layout on Drive
-
-The project lead shares one folder, `kenya-lakes`, with the whole team as **Editor**. Inside it:
-
-```
-kenya-lakes/
-├── raw/
-│   ├── wofs/{lake_id}/         # WOfS water maps cropped per lake (Aneselmus)
-│   ├── s2/{lake_id}/           # Sentinel-2 composites from Earth Engine (Melissa)
-│   └── dahiti/                 # DAHITI water-level files, {lake_id}.csv (Juliet)
-├── chips/
-│   ├── train/  val/  test/     # one .npz of 256×256 chips per lake-year + manifest.csv (Melissa)
-│   └── test_hand/              # test_hand.npz: 40 hand-corrected test chips (Melissa + Juliet)
-├── models/                     # U-Net checkpoints and best weights (Violet)
-├── predictions/                # full-lake water maps for 2019 and 2025 (Violet)
-└── exports/                    # temporary landing spot for Earth Engine exports
-```
-
-The subfolders mirror the repo's `data/` folder, so the same file paths work whether data is on Drive or on your laptop.
-
-### Make the shared folder appear in Colab (each member, once)
-
-A folder someone else shared with you **doesn't** show up under `MyDrive/` in Colab until you add a shortcut:
-
-1. Open Google Drive → **Shared with me** → right-click `kenya-lakes`.
-2. Choose **Organise → Add shortcut** (older menus say **Add shortcut to Drive**) and pick **My Drive**.
-3. In Colab it's now at `/content/drive/MyDrive/kenya-lakes`.
-
-### Earth Engine exports
-
-`Export.image.toDrive(...)` always saves into **your own** My Drive (in a folder named by the `folder=` argument), not into the shared folder. After an export finishes, **move** the files into the right place under `kenya-lakes/` (e.g. `raw/s2/naivasha/`) so the rest of the team can see them.
-
-### Using Drive data from scripts
-
-Scripts should take the data location as an argument rather than hard-coding a path, so the same script runs on Colab and on laptops:
+To train or run the model as well, install the extra packages (PyTorch and segmentation-models-pytorch):
 
 ```bash
-python -m src.baseline.wofs_areas --data-dir /content/drive/MyDrive/kenya-lakes   # Colab
-python -m src.baseline.wofs_areas --data-dir data                                 # laptop
+pip install -r requirements-ml.txt
 ```
 
----
+## Reproducing the full analysis
 
-## How to contribute
+The full pipeline runs in Google Colab. Each notebook starts with a setup cell that clones this repository and installs the requirements, so it can be opened directly from GitHub: in Colab, choose **File → Open notebook → GitHub** and enter `Giftmasil/kenya-lakes-monitor`.
 
-1. Create a branch (`<task-id>/<short-name>`, e.g. `A2/lake-areas`). In GitHub Desktop: **Current branch → New branch**.
-2. Work in **your own folder** under `src/` and commit as you go.
-3. **Publish branch → Create Pull Request**, and fill in the template.
-4. A PR can merge only when:
-   - **the automatic checks pass.** They block data files, files over 5 MB, broken Python and failing tests, and check that `requirements.txt` installs.
-   - **one teammate has approved it.**
-5. Merge with **Squash and merge**. The branch is deleted on GitHub automatically.
-6. **Start every new piece of work on a new branch.** After a merge, in GitHub Desktop: **Current branch → main → Fetch origin → Pull origin → New branch**. Don't keep committing on an old branch that's already been merged.
+### Before you start
 
-   Why: squash merging puts *one new commit* on `main` instead of your branch's commits. A reused branch still has its old commits, so its next PR shows them all again, sometimes with conflicts. If it's already happened, open the old branch and use **Branch → Update from main** before opening the PR.
+- **Google Earth Engine:** a Google account registered for Earth Engine. Replace the project ID `kenya-lakes-monitor` with your own, in `src/ee_utils.py` (`PROJECT`) and in the Earth Engine cells of the notebooks.
+- **Google Drive:** a folder called `kenya-lakes` in *My Drive*, where the notebooks store large files. University Google accounts may block Drive in Colab. A personal Google account works.
+- **GPU:** a GPU runtime for notebook 05 (**Runtime → Change runtime type → T4 GPU**; the free tier is enough).
+- **DAHITI:** a free account at <https://dahiti.dgfi.tum.de>. Download the water-level series of the seven lakes it covers into `kenya-lakes/raw/dahiti/`, named `{lake_id}.csv` (for example `baringo.csv`).
 
-Push at least once a week, even if the work is unfinished. New members: start with [`docs/setup.md`](docs/setup.md).
+### Run the notebooks in order
 
-## How to run
-
-_Filled in as each stage is built._
-
-| Stage | Command (from the repo root) | Notebook | Owner |
+| Notebook | What it does | Main outputs | Time |
 |---|---|---|---|
-| Lake outlines | `python -m src.make_lakes --hydrolakes <HydroLAKES_polys_v10.shp>` | — | Gift (done) |
-| Baseline areas (WOfS) | `python -m src.baseline.wofs_areas` | `02_wofs_areas` | Aneselmus |
-| JRC cross-check | `python -m src.baseline.jrc_areas` | `02_wofs_areas` | Aneselmus |
-| Baseline charts | `python -m src.baseline.plot_areas` | `02_wofs_areas` | Aneselmus |
-| Sentinel-2 exports | `python -m src.dataset.export_s2` (then `--status`) | `03_training_data` | Melissa |
-| Chips + manifest | `python -m src.dataset.make_chips --data-dir <Drive folder>` | `03_training_data` | Melissa |
-| Hand-corrected test set | in the notebook (`src/dataset/hand_label.py`) | `04_hand_correct` | Melissa + Juliet |
-| Leave-lakes-out cross-validation | `python -m src.model.cv --chips-dir /content/chips --out-dir <Drive>/models/cv --epochs 30` | `05_train_model` | Violet |
-| Train final U-Net (6 lakes) | `python -m src.model.train --chips-dir /content/chips --out-dir <Drive>/models --epochs <chosen by cv>` | `05_train_model` | Violet |
-| Test vs baselines | `python -m src.model.evaluate --chips-dir /content/chips --model <Drive>/models/final_model.pth` | `05_train_model` | Violet |
-| Map 2019 and 2025 | `python -m src.model.predict --data-dir <Drive folder> --model <Drive>/models/final_model.pth` | `05_train_model` | Violet |
-| Trends + ranking | `python -m src.analysis.rank --dahiti-dir <Drive>/raw/dahiti` | `06_results` | Juliet |
-| Figures | `python -m src.analysis.figures --dahiti-dir <Drive>/raw/dahiti` | `06_results` | Juliet |
-| Web map | `python -m src.analysis.web_map` → `app/index.html` | `06_results` | Juliet |
-| Tests | `pytest -q` | — | everyone |
+| `01_explore_lakes` | Shows the lake search areas and tests the Earth Engine connection | – | 2 min |
+| `02_wofs_areas` | Yearly WOfS area for each lake with reliability flags, and the JRC comparison | `data/processed/wofs_areas.csv`, `jrc_areas.csv` | 5–40 min |
+| `03_training_data` | Exports Sentinel-2 composites and JRC labels, cuts them into 256 × 256 tiles | tiles on Drive, `data/chips/manifest.csv` | 20–90 min |
+| `04_hand_correct` | Reviews and corrects labels of the test tiles | `docs/hand_labels.json` | manual |
+| `05_train_model` | Cross-validation, final model training, test evaluation, 2019 and 2025 water maps | `outputs/results/cv_*.csv`, `model_metrics.csv`, `outputs/predictions/model_areas.csv` | ~20 min (GPU) |
+| `06_results` | DAHITI comparison, trend tests, ranking, figures and web map | `outputs/results/trends.csv`, `vulnerability_ranking.csv`, `outputs/figures/`, `app/index.html` | 5 min |
 
-Each script explains itself: `python -m <module> --help`.
-
-## Team
-
-| Name | Role |
-|---|---|
-| Masila Muuo Gift | Project lead & integration |
-| Aneselmus Oyando | Baseline data pipeline |
-| Angwenyi Melissa | Training dataset |
-| Onyango Violet Atieno | Model training & evaluation |
-| Otieno Juliet Jaoko | Validation, analysis & visualisation |
+Each step can also be run from the command line. For example, `python -m src.analysis.rank --dahiti-dir <folder>`. Every module in `src/` explains its inputs and outputs at the top of the file.
 
 ## Data sources
 
-- [Digital Earth Africa: Water Observations from Space](https://www.digitalearthafrica.org/)
-- [JRC Global Surface Water](https://global-surface-water.appspot.com/) (EC JRC / Google)
-- [Sentinel-2](https://dataspace.copernicus.eu/) (Copernicus) and Cloud Score+ via Google Earth Engine
-- [HydroLAKES](https://www.hydrosheds.org/products/hydrolakes) (lake outlines)
-- [DAHITI](https://dahiti.dgfi.tum.de/) (satellite water levels)
+All data is free and openly licensed.
 
-Each data source has its own terms of use and citation requirements; see `docs/project-plan.md`.
+| Dataset | Provider | Used for |
+|---|---|---|
+| [Water Observations from Space](https://www.digitalearthafrica.org/) (annual summaries, 30 m, 1984–2025) | Digital Earth Africa | Yearly lake area |
+| [Global Surface Water](https://global-surface-water.appspot.com/) v1.4 (yearly and monthly history, 1984–2021) | European Commission JRC | Consistency check; training labels |
+| [Sentinel-2 Level-2A, harmonised](https://developers.google.com/earth-engine/datasets/catalog/COPERNICUS_S2_SR_HARMONIZED) (10 m, 2019–2025) | ESA Copernicus, via Google Earth Engine | Model input images |
+| [Cloud Score+](https://developers.google.com/earth-engine/datasets/catalog/GOOGLE_CLOUD_SCORE_PLUS_V1_S2_HARMONIZED) | Google | Cloud masking |
+| [HydroLAKES v1.0](https://www.hydrosheds.org/products/hydrolakes) | Messager et al. (2016) | Starting lake outlines |
+| [DAHITI](https://dahiti.dgfi.tum.de) | DGFI, Technical University of Munich | Satellite water levels for validation |
+
+## Limitations
+
+- WOfS and the model measure **open** water only. Shallow water under swamp vegetation, as at Ol Bolossat, is undercounted.
+- The model maps the January–February dry season, while WOfS summarises the whole year.
+- The Sentinel-2 maps of Lake Turkana cover only its south basin.
+- DAHITI has no water-level series for Magadi or Ol Bolossat.
+- The hand-corrected test set has 28 tiles, and only the Magadi tiles needed editing.
+
+See sections 5 and 7 of the report for details.
+
+## Team
+
+| Name | Registration number |
+|---|---|
+| Masila Muuo Gift | SCS3/2109/2024 |
+| Aneselmus Oyando | SCS3/2127/2024 |
+| Angwenyi Melissa | SCS3/149260/2024 |
+| Onyango Violet Atieno | SCS3/2137/2024 |
+| Otieno Juliet Jaoko | SCS3/2111/2024 |
+
+Lecturer: Prof. James Adunya.
+
+This project adapts the fresh water bodies project from Topic 2.1 of *Let's Learn Artificial Intelligence: Step-Up Module* (Atal Innovation Mission, 2020) to Kenya.
 
 ## License
 
-Code is released under the MIT License (see `LICENSE`).
+Code is released under the [MIT License](LICENSE). The satellite data belongs to its providers and is used under their open licences (see *Data sources*).
